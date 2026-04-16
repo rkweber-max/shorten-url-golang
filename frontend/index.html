@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .container { 
+            background: white; 
+            padding: 2rem; 
+            border-radius: 16px; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            max-width: 400px; 
+            width: 90%;
+            text-align: center;
+        }
+        h1 { 
+            color: #333; 
+            margin-bottom: 1.5rem; 
+            font-size: 1.8rem;
+            font-weight: 600;
+        }
+        input { 
+            width: 100%; 
+            padding: 12px 16px; 
+            border: 2px solid #e1e5e9; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            margin-bottom: 1rem;
+            transition: border-color 0.2s;
+        }
+        input:focus { 
+            outline: none; 
+            border-color: #667eea; 
+        }
+        button { 
+            width: 100%; 
+            padding: 12px; 
+            background: #667eea; 
+            color: white; 
+            border: none; 
+            border-radius: 8px; 
+            font-size: 16px; 
+            font-weight: 500; 
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background: #5a67d8; }
+        button:disabled { 
+            background: #a0aec0; 
+            cursor: not-allowed; 
+        }
+        .result {
+            margin-top: 1rem;
+            padding: 12px 16px;
+            background: #f7fafc;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .result a {
+            color: #667eea;
+            font-weight: 600;
+            text-decoration: none;
+            word-break: break-all;
+        }
+        .result a:hover { text-decoration: underline; }
+        .copy-btn {
+            width: auto;
+            padding: 6px 12px;
+            font-size: 13px;
+            flex-shrink: 0;
+            border-radius: 6px;
+        }
+        .error { background: #fed7d7; color: #c53030; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Encurtador de URL</h1>
+        <input type="url" id="urlInput" placeholder="https://exemplo.com/qualquer/url/muito/longa" required>
+        <button onclick="shortenURL()">Encurtar URL</button>
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function shortenURL() {
+            const input = document.getElementById('urlInput');
+            const button = event.target;
+            const result = document.getElementById('result');
+            
+            const url = input.value.trim();
+            if (!url) return;
+            
+            button.disabled = true;
+            button.textContent = 'Encurtando...';
+            result.innerHTML = '';
+            
+            try {
+                const response = await fetch('http://localhost:8080/encode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+                
+                const data = await response.json();
+                
+                if (data.short) {
+                    result.innerHTML = `
+                        <div class="result">
+                            <a href="${data.short}" target="_blank">${data.short}</a>
+                            <button class="copy-btn" onclick="copyToClipboard('${data.short}', this)">Copiar</button>
+                        </div>
+                    `;
+                } else {
+                    throw new Error('Resposta inválida');
+                }
+            } catch (error) {
+                result.innerHTML = `<div class="result error">Erro: ${error.message}</div>`;
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Encurtar URL';
+            }
+        }
+        
+        function copyToClipboard(text, btn) {
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = 'Copiado!';
+                btn.style.background = '#38a169';
+                setTimeout(() => {
+                    btn.textContent = 'Copiar';
+                    btn.style.background = '';
+                }, 2000);
+            });
+        }
+        
+        document.getElementById('urlInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') shortenURL();
+        });
+    </script>
+</body>
+</html>
