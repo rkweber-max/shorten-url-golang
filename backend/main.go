@@ -1,11 +1,11 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io"
 	"log"
-	"math/rand"
 	"net/http"
 	"strings"
 	"sync"
@@ -28,13 +28,12 @@ type EncodeResponse struct {
 	Short string `json:"short"`
 }
 
-func generateShortID() string {
-	const charset = "abcdefghijklmnopqrstuvwxyz0123456789"
-	result := make([]byte, 6)
-	for i := range result {
-		result[i] = charset[rand.Intn(len(charset))]
+func generateShortID() (string, error) {
+	b := make([]byte, 4)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
 	}
-	return string(result)
+	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
 func enableCORS(w http.ResponseWriter) {
@@ -47,19 +46,17 @@ func encodeHandler(w http.ResponseWriter, r *http.Request) {
 	enableCORS(w)
 	w.Header().Set("Content-Type", "application/json")
 
-	body, err := io.ReadAll(r.Body)
-	if err != nil {
-		http.Error(w, `{"error":"Bad request"}`, http.StatusBadRequest)
-		return
-	}
-
 	var req EncodeRequest
-	if err := json.Unmarshal(body, &req); err != nil {
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
 		http.Error(w, `{"error":"Invalid JSON"}`, http.StatusBadRequest)
 		return
 	}
 
-	shortID := generateShortID()
+	shortID, err := generateShortID()
+	if err != nil {
+		http.Error(w, `{"error":"Failed to generate ID"}`, http.StatusInternalServerError)
+		return
+	}
 
 	store.mu.Lock()
 	store.urls[shortID] = req.URL
