@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"strings"
 	"sync"
-	"time"
 )
 
 type MemoryStore struct {
@@ -31,7 +30,6 @@ type EncodeResponse struct {
 
 func generateShortID() string {
 	const charset = "abcdefghijklmnopqrstuvwxyz0123456789"
-	rand.Seed(time.Now().UnixNano())
 	result := make([]byte, 6)
 	for i := range result {
 		result[i] = charset[rand.Intn(len(charset))]
@@ -103,8 +101,6 @@ func serveFrontend(w http.ResponseWriter, r *http.Request) {
 }
 
 func main() {
-	rand.Seed(time.Now().UnixNano())
-
 	mux := http.NewServeMux()
 
 	mux.HandleFunc("OPTIONS /encode", func(w http.ResponseWriter, r *http.Request) {
