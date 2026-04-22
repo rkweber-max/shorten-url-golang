@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"strings"
 	"sync"
 )
@@ -52,6 +53,11 @@ func encodeHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := validateURL(req.URL); err != nil {
+		http.Error(w, fmt.Sprintf(`{"error":%q}`, err.Error()), http.StatusBadRequest)
+		return
+	}
+
 	shortID, err := generateShortID()
 	if err != nil {
 		http.Error(w, `{"error":"Failed to generate ID"}`, http.StatusInternalServerError)
@@ -66,6 +72,27 @@ func encodeHandler(w http.ResponseWriter, r *http.Request) {
 		Short: fmt.Sprintf("http://localhost:8080/decode/%s", shortID),
 	}
 	json.NewEncoder(w).Encode(resp)
+}
+
+func validateURL(raw string) error {
+	if raw == "" {
+		return fmt.Errorf("url is required")
+	}
+
+	u, err := url.ParseRequestURI(raw)
+	if err != nil {
+		return fmt.Errorf("invalid url format")
+	}
+
+	if u.Scheme != "http" && u.Scheme != "https" {
+		return fmt.Errorf("url must use http or https")
+	}
+
+	if u.Host == "" {
+		return fmt.Errorf("url must have a host")
+	}
+
+	return nil
 }
 
 func decodeHandler(w http.ResponseWriter, r *http.Request) {
